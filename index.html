@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Student Task Tracker - Manage your academic tasks.">
+    <title>Student Task Tracker</title>
+
+    <style>
+        /* =========================================
+           GLOBAL STYLES
+        ========================================= */
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f6fb;
+            color: #263247;
+            min-height: 100vh;
+            padding: 40px 20px;
+        }
+
+        .container {
+            max-width: 850px;
+            margin: 0 auto;
+        }
+
+        header {
+            margin-bottom: 30px;
+        }
+
+        header h1 {
+            font-size: 30px;
+            margin-bottom: 8px;
+            color: #243b64;
+        }
+
+        header p {
+            color: #718096;
+            font-size: 15px;
+        }
+
+        .card {
+            background: #ffffff;
+            border-radius: 12px;
+            padding: 25px;
+            margin-bottom: 24px;
+            box-shadow: 0 4px 15px rgba(30, 50, 80, 0.06);
+        }
+
+        h2 {
+            font-size: 19px;
+            margin-bottom: 20px;
+            color: #263b5b;
+        }
+
+        /* =========================================
+           FORM STYLES
+        ========================================= */
+
+        .form-group {
+            margin-bottom: 18px;
+        }
+
+        label {
+            display: block;
+            font-weight: 600;
+            font-size: 14px;
+            margin-bottom: 8px;
+        }
+
+        input,
+        select {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #dce2ec;
+            border-radius: 7px;
+            font-size: 14px;
+            color: #263247;
+            background: #fff;
+            outline: none;
+        }
+
+        input:focus,
+        select:focus {
+            border-color: #5579d8;
+            box-shadow: 0 0 0 3px rgba(85, 121, 216, 0.12);
+        }
+
+        button {
+            width: 100%;
+            border: none;
+            border-radius: 7px;
+            padding: 13px;
+            background: #4267c5;
+            color: white;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        button:hover {
+            background: #3153a8;
+        }
+
+        button:focus-visible {
+            outline: 3px solid #9bb6ff;
+            outline-offset: 3px;
+        }
+
+        /* =========================================
+           STATUS / ERROR BANNER
+        ========================================= */
+
+        .status-banner {
+            display: none;
+            padding: 13px 16px;
+            border-radius: 7px;
+            margin-bottom: 20px;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+
+        .status-banner.success {
+            display: block;
+            color: #17633c;
+            background: #e5f6ec;
+            border: 1px solid #b8e6c9;
+        }
+
+        .status-banner.error {
+            display: block;
+            color: #a52e36;
+            background: #fff0f0;
+            border: 1px solid #f2c3c3;
+        }
+
+        /* =========================================
+           TASK LIST STYLES
+        ========================================= */
+
+        .task-list {
+            list-style: none;
+        }
+
+        .task-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            padding: 16px;
+            border: 1px solid #e6eaf1;
+            border-radius: 8px;
+            margin-bottom: 12px;
+            background: #fff;
+        }
+
+        .task-title {
+            font-weight: 600;
+            margin-bottom: 7px;
+            overflow-wrap: anywhere;
+        }
+
+        .task-meta {
+            color: #778399;
+            font-size: 13px;
+        }
+
+        .task-badges {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+
+        .badge {
+            padding: 5px 9px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 700;
+        }
+
+        .priority-low {
+            background: #e4f4e9;
+            color: #247345;
+        }
+
+        .priority-medium {
+            background: #fff2d8;
+            color: #96620c;
+        }
+
+        .priority-high {
+            background: #ffe2e2;
+            color: #b22c35;
+        }
+
+        .status-open {
+            background: #e8edfc;
+            color: #3857a1;
+        }
+
+        .empty-state {
+            text-align: center;
+            color: #8993a4;
+            padding: 25px 10px;
+        }
+
+        @media (max-width: 550px) {
+            body {
+                padding: 25px 12px;
+            }
+
+            .card {
+                padding: 18px;
+            }
+
+            .task-item {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+
+            .task-badges {
+                flex-wrap: wrap;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <main class="container">
+
+        <header>
+            <h1>Student Task Tracker</h1>
+            <p>Organize your academic tasks and stay on top of deadlines.</p>
+        </header>
+
+        <!-- =====================================
+             ADD TASK FORM
+        ====================================== -->
+
+        <section class="card" aria-labelledby="form-heading">
+
+            <h2 id="form-heading">Add a New Task</h2>
+
+            <div
+                id="status-banner"
+                class="status-banner"
+                role="status"
+                aria-live="polite"
+            ></div>
+
+            <form id="task-form" novalidate>
+
+                <div class="form-group">
+                    <label for="title">Task Title</label>
+                    <input
+                        type="text"
+                        id="title"
+                        name="title"
+                        maxlength="200"
+                        placeholder="e.g. Complete mathematics homework"
+                        autocomplete="off"
+                        required
+                    >
+                </div>
+
+                <div class="form-group">
+                    <label for="priority">Priority</label>
+                    <select id="priority" name="priority" required>
+                        <option value="Medium">Medium</option>
+                        <option value="Low">Low</option>
+                        <option value="High">High</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="dueDate">Due Date</label>
+                    <input
+                        type="date"
+                        id="dueDate"
+                        name="dueDate"
+                        required
+                    >
+                </div>
+
+                <button type="submit">Add Task</button>
+
+            </form>
+
+        </section>
+
+        <!-- =====================================
+             TASK LIST
+        ====================================== -->
+
+        <section class="card" aria-labelledby="tasks-heading">
+
+            <h2 id="tasks-heading">My Tasks</h2>
+
+            <ul id="task-list" class="task-list"></ul>
+
+        </section>
+
+    </main>
+
+    <script>
+
+        /* =========================================
+           SAMPLE DATA
+           Fictional tasks used for demonstration.
+        ========================================= */
+
+        const initialTasks = [
+            {
+                id: 1,
+                title: "Read chapter 3",
+                priority: "Medium",
+                dueDate: "2026-12-05",
+                status: "Open"
+            },
+            {
+                id: 2,
+                title: "Complete biology assignment",
+                priority: "High",
+                dueDate: "2026-12-08",
+                status: "Open"
+            },
+            {
+                id: 3,
+                title: "Review lecture notes",
+                priority: "Low",
+                dueDate: "2026-12-10",
+                status: "Open"
+            }
+        ];
+
+        const state = {
+            tasks: initialTasks,
+            message: "",
+            messageType: ""
+        };
+
+
+        /* =========================================
+           MODULE 1: VALIDATION LAYER
+
+           Function:
+           validateTaskInput(input)
+
+           Responsibilities:
+           - Validate input structure.
+           - Validate title.
+           - Validate priority.
+           - Validate calendar date.
+           - Reject malformed input safely.
+        ========================================= */
+
+        function validateTaskInput(input) {
+
+            const errors = [];
+
+            // Handle null, undefined, arrays and non-object inputs.
+            if (
+                input === null ||
+                typeof input !== "object" ||
+                Array.isArray(input)
+            ) {
+                return {
+                    valid: false,
+                    errors: ["Invalid task data. Please provide valid task information."]
+                };
+            }
+
+            // Validate title.
+            if (typeof input.title !== "string") {
+
+                errors.push("Task title must be a text value.");
+
+            } else {
+
+                const trimmedTitle = input.title.trim();
+
+                if (trimmedTitle.length === 0) {
+                    errors.push("Task title cannot be empty.");
+                } else if (trimmedTitle.length > 80) {
+                    errors.push("Task title cannot exceed 80 characters.");
+                }
+            }
+
+            // Validate priority.
+            const allowedPriorities = [
+                "Low",
+                "Medium",
+                "High"
+            ];
+
+            if (
+                typeof input.priority !== "string" ||
+                !allowedPriorities.includes(input.priority)
+            ) {
+                errors.push("Please select a valid priority: Low, Medium or High.");
+            }
+
+            // Validate due date.
+            if (
+                typeof input.dueDate !== "string" ||
+                !/^\d{4}-\d{2}-\d{2}$/.test(input.dueDate)
+            ) {
+
+                errors.push("Due date must use the YYYY-MM-DD format.");
+
+            } else {
+
+                const [year, month, day] = input.dueDate
+                    .split("-")
+                    .map(Number);
+
+                const date = new Date(
+                    Date.UTC(year, month - 1, day)
+                );
+
+                const isValidCalendarDate =
+                    Number.isFinite(date.getTime()) &&
+                    date.getUTCFullYear() === year &&
+                    date.getUTCMonth() === month - 1 &&
+                    date.getUTCDate() === day;
+
+                if (!isValidCalendarDate) {
+                    errors.push("Please enter a real calendar date.");
+                }
+            }
+
+            return {
+                valid: errors.length === 0,
+                errors: errors
+            };
+        }
+
+
+        /* =========================================
+           MODULE 2: CORE BUSINESS LOGIC LAYER
+
+           Function:
+           addTaskToList(tasks, input)
+
+           Responsibilities:
+           - Apply validation.
+           - Normalize titles.
+           - Check duplicate Open tasks.
+           - Create a new task.
+           - Return updated task data.
+
+           This layer does not manipulate the DOM.
+        ========================================= */
+
+        function addTaskToList(tasks, input) {
+
+            // Validate task collection.
+            if (!Array.isArray(tasks)) {
+                return {
+                    success: false,
+                    tasks: [],
+                    message: "Unable to process tasks. Task list is invalid."
+                };
+            }
+
+            // Validate incoming task.
+            const validation = validateTaskInput(input);
+
+            if (!validation.valid) {
+                return {
+                    success: false,
+                    tasks: tasks,
+                    message: validation.errors.join(" ")
+                };
+            }
+
+            const normalizedTitle = input.title
+                .trim()
+                .toLowerCase();
+
+            // Reject duplicate Open tasks with the same
+            // normalized title and due date.
+            const duplicateExists = tasks.some(task => {
+
+                if (
+                    task === null ||
+                    typeof task !== "object" ||
+                    Array.isArray(task)
+                ) {
+                    return false;
+                }
+
+                if (task.status !== "Open") {
+                    return false;
+                }
+
+                if (typeof task.title !== "string") {
+                    return false;
+                }
+
+                return (
+                    task.title.trim().toLowerCase() === normalizedTitle &&
+                    task.dueDate === input.dueDate
+                );
+            });
+
+            if (duplicateExists) {
+                return {
+                    success: false,
+                    tasks: tasks,
+                    message: "A task with the same title and due date already exists."
+                };
+            }
+
+            // Create a new task with a unique ID.
+            const newTask = {
+                id: Date.now() + Math.random(),
+                title: input.title.trim(),
+                priority: input.priority,
+                dueDate: input.dueDate,
+                status: "Open"
+            };
+
+            // Return a new task array instead of mutating
+            // the original array.
+            const updatedTasks = [
+                ...tasks,
+                newTask
+            ];
+
+            return {
+                success: true,
+                tasks: updatedTasks,
+                newTask: newTask,
+                message: "Task added successfully!"
+            };
+        }
+
+
+        /* =========================================
+           MODULE 3: USER-FACING OUTPUT / RENDERING
+
+           Function:
+           renderTaskView(state)
+
+           Responsibilities:
+           - Display status and error messages.
+           - Render task list.
+           - Display task priority and status.
+           - Safely render all user-provided strings.
+
+           IMPORTANT:
+           No innerHTML is used.
+           All text is inserted using textContent.
+        ========================================= */
+
+        function renderTaskView(state) {
+
+            try {
+
+                if (
+                    state === null ||
+                    typeof state !== "object" ||
+                    !Array.isArray(state.tasks)
+                ) {
+                    throw new Error("Invalid rendering state.");
+                }
+
+                const statusBanner = document.getElementById(
+                    "status-banner"
+                );
+
+                const taskList = document.getElementById(
+                    "task-list"
+                );
+
+                if (!statusBanner || !taskList) {
+                    return;
+                }
+
+                // Render status banner safely.
+                statusBanner.textContent = state.message || "";
+
+                statusBanner.className = "status-banner";
+
+                if (state.messageType === "success") {
+                    statusBanner.classList.add("success");
+                } else if (state.messageType === "error") {
+                    statusBanner.classList.add("error");
+                }
+
+                // Clear previous task elements safely.
+                taskList.replaceChildren();
+
+                // Display empty state.
+                if (state.tasks.length === 0) {
+
+                    const emptyItem = document.createElement("li");
+
+                    emptyItem.className = "empty-state";
+                    emptyItem.textContent = "No tasks available. Add your first task!";
+
+                    taskList.appendChild(emptyItem);
+
+                    return;
+                }
+
+                // Render every task.
+                state.tasks.forEach(task => {
+
+                    const item = document.createElement("li");
+                    item.className = "task-item";
+
+                    const details = document.createElement("div");
+
+                    const title = document.createElement("div");
+                    title.className = "task-title";
+
+                    const dueDate = document.createElement("div");
+                    dueDate.className = "task-meta";
+
+                    const badges = document.createElement("div");
+                    badges.className = "task-badges";
+
+                    const priorityBadge = document.createElement("span");
+                    priorityBadge.className = "badge";
+
+                    const statusBadge = document.createElement("span");
+                    statusBadge.className = "badge status-open";
+
+                    // Safe text output.
+                    title.textContent =
+                        typeof task.title === "string"
+                            ? task.title
+                            : "Untitled task";
+
+                    dueDate.textContent =
+                        "Due: " + (
+                            typeof task.dueDate === "string"
+                                ? task.dueDate
+                                : "Unknown"
+                        );
+
+                    const validPriorities = [
+                        "Low",
+                        "Medium",
+                        "High"
+                    ];
+
+                    const priority = validPriorities.includes(task.priority)
+                        ? task.priority
+                        : "Medium";
+
+                    priorityBadge.textContent = priority;
+                    priorityBadge.classList.add(
+                        "priority-" + priority.toLowerCase()
+                    );
+
+                    statusBadge.textContent =
+                        task.status === "Open" ? "Open" : "Unknown";
+
+                    details.appendChild(title);
+                    details.appendChild(dueDate);
+
+                    badges.appendChild(priorityBadge);
+                    badges.appendChild(statusBadge);
+
+                    item.appendChild(details);
+                    item.appendChild(badges);
+
+                    taskList.appendChild(item);
+
+                });
+
+            } catch (error) {
+
+                // Do not expose internal errors or stack traces.
+                const banner = document.getElementById("status-banner");
+
+                if (banner) {
+                    banner.textContent =
+                        "Something went wrong while displaying tasks. Please refresh the page.";
+
+                    banner.className = "status-banner error";
+                }
+            }
+        }
+
+
+        /* =========================================
+           MODULE 4: APPLICATION EVENT HANDLING
+
+           Connects the form with the business logic
+           and rendering layers.
+        ========================================= */
+
+        const taskForm = document.getElementById("task-form");
+
+        taskForm.addEventListener("submit", function(event) {
+
+            event.preventDefault();
+
+            try {
+
+                // Collect form input.
+                const input = {
+                    title: document.getElementById("title").value,
+                    priority: document.getElementById("priority").value,
+                    dueDate: document.getElementById("dueDate").value
+                };
+
+                // Execute core business logic.
+                const result = addTaskToList(
+                    state.tasks,
+                    input
+                );
+
+                // Update application state.
+                if (result.success) {
+
+                    state.tasks = result.tasks;
+                    state.message = result.message;
+                    state.messageType = "success";
+
+                    // Reset title and date after success.
+                    taskForm.reset();
+
+                } else {
+
+                    state.message = result.message;
+                    state.messageType = "error";
+
+                }
+
+                // Update the user interface.
+                renderTaskView(state);
+
+            } catch (error) {
+
+                // Generic, safe error handling.
+                state.message =
+                    "Unable to add the task. Please check your input and try again.";
+
+                state.messageType = "error";
+
+                renderTaskView(state);
+            }
+
+        });
+
+
+        /* =========================================
+           APPLICATION INITIALIZATION
+        ========================================= */
+
+        // Display fictional sample tasks on page load.
+        renderTaskView(state);
+
+    </script>
+
+</body>
+</html>
